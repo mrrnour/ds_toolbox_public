@@ -8,6 +8,7 @@ import warnings
 from collections.abc import Iterable
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from sklearn.base import is_classifier
 from sklearn.model_selection import StratifiedKFold, TimeSeriesSplit
@@ -62,13 +63,15 @@ def _resolve_cv(
     X: pd.DataFrame,
     y: pd.Series,
     sk_fold: Any,
+    groups: Any = None,
 ) -> Iterable[tuple[Iterable[int], Iterable[int]]]:
     """Translate ``sk_fold`` (None | (X_val, y_val) tuple | splitter) into folds.
 
     Mutates neither ``X`` nor ``y``. Returns an iterable of ``(train_idx, val_idx)``
     suitable for ``X.iloc[...]``. For the (X_val, y_val) tuple form, the caller
     is responsible for concatenating before iterating — kept here only for
-    backwards compatibility with the legacy ``ml_prediction`` shape.
+    backwards compatibility with the legacy ``ml_prediction`` shape. ``groups`` is passed
+    to the splitter, so a ``GroupKFold`` keeps each group in one validation fold.
     """
     if sk_fold is None:
         warnings.warn(
@@ -80,7 +83,7 @@ def _resolve_cv(
     if isinstance(sk_fold, list | tuple) and len(sk_fold) == 2:
         # Legacy: caller passed (X_val, y_val). Caller must concat before calling _resolve_cv.
         raise TypeError("_resolve_cv does not support (X_val, y_val) tuples; handle in caller.")
-    return sk_fold.split(X, y)
+    return sk_fold.split(X, y, groups)
 
 
 def _early_stopping_rounds(model: Any) -> int | None:
@@ -91,7 +94,9 @@ def _early_stopping_rounds(model: Any) -> int | None:
     return getattr(base, "early_stopping_rounds", None)
 
 
-def _build_y_train_by_fold(X: pd.DataFrame, y: pd.Series, sk_fold: Any) -> dict[int, pd.Series]:
+def _build_y_train_by_fold(
+    X: pd.DataFrame, y: pd.Series, sk_fold: Any, groups: Any = None
+) -> dict[int, pd.Series]:
     """Materialize per-fold training targets keyed by CV iteration index.
 
     Used by ``ml_comparison`` to feed MASE its fold-specific history without
@@ -100,7 +105,7 @@ def _build_y_train_by_fold(X: pd.DataFrame, y: pd.Series, sk_fold: Any) -> dict[
     """
     if sk_fold is None or (isinstance(sk_fold, list | tuple) and len(sk_fold) == 2):
         return {}
-    return {i: y.iloc[train_idx] for i, (train_idx, _) in enumerate(sk_fold.split(X, y))}
+    return {i: y.iloc[train_idx] for i, (train_idx, _) in enumerate(sk_fold.split(X, y, groups))}
 
 
 def _fit_one_fold(
@@ -188,6 +193,8 @@ def ml_prediction(
     verbose=False,
     interval_level: float | None = None,
     include_train_predictions: bool = False,
+    *,
+    groups=None,
 ):
     """
     Perform machine learning prediction with cross-validation and optional early stopping.
@@ -219,6 +226,9 @@ def ml_prediction(
         column with values ``"train"`` / ``"val"``. Callers that compute
         metrics from this frame **must** filter to ``split == "val"`` first;
         the train rows are for in-sample-forecast plots only.
+    groups : array-like or None, default None
+        Group label of each row of ``X``, passed to ``sk_fold.split`` (``GroupKFold``,
+        ``StratifiedGroupKFold``, …) so that no group is in both train and validation.
 
     Returns
     -------
@@ -256,7 +266,7 @@ def ml_prediction(
         y = pd.concat([y, y_val_extra], axis=0)
         cv = zip([range(train_no)], [range(train_no, X.shape[0])], strict=False)
     else:
-        cv = _resolve_cv(X, y, sk_fold)
+        cv = _resolve_cv(X, y, sk_fold, groups)
 
     for cv_itr, (train_index, val_index) in enumerate(cv):
         if verbose:
@@ -331,6 +341,8 @@ def ml_comparison(
     mapNames=None,
     return_predictions: bool = False,
     include_train_predictions: bool = False,
+    *,
+    groups=None,
 ):
     """
     Compare multiple machine learning models using cross-validation and return their performance metrics.
@@ -435,7 +447,9 @@ def ml_comparison(
         print_capability_matrix(ml_models, names=derived_names)
         print()
 
-    y_train_by_fold = _build_y_train_by_fold(X, y, sk_fold) if "mase" in scores_names else None
+    y_train_by_fold = (
+        _build_y_train_by_fold(X, y, sk_fold, groups) if "mase" in scores_names else None
+    )
 
     with warnings.catch_warnings():
         if verbose:
@@ -464,6 +478,7 @@ def ml_comparison(
                 sk_fold,
                 interval_level=interval_level,
                 include_train_predictions=include_train_predictions,
+                groups=groups,
             )
 
             if return_predictions:
@@ -572,7 +587,7 @@ def classifier_performance_batch(
     return scores, confMats
 
 
-def ml_prediction_nested_cv(ml_model, X, y, outer_fold, inner_fold):
+def ml_prediction_nested_cv(ml_model, X, y, outer_fold, inner_fold, *, groups=None):
     """Nested cross-validation: refit the best-iteration model on each outer fold.
 
     For each outer split, inner splits drive early-stopping (via
@@ -592,6 +607,9 @@ def ml_prediction_nested_cv(ml_model, X, y, outer_fold, inner_fold):
         Provides the outer test folds.
     inner_fold : sklearn cross-validator
         Provides the inner validation folds.
+    groups : array-like or None, default None
+        Group label of each row of ``X``; the outer splitter gets all of them and the inner
+        splitter those of the outer train+val rows, so groups stay whole at both levels.
 
     Returns
     -------
@@ -603,12 +621,14 @@ def ml_prediction_nested_cv(ml_model, X, y, outer_fold, inner_fold):
     y_model = pd.DataFrame([])
     df_epochs = pd.DataFrame([])
 
-    for cv_outer, (train_val_index, test_index) in enumerate(outer_fold.split(X, y)):
+    groups_all = None if groups is None else np.asarray(groups)
+    for cv_outer, (train_val_index, test_index) in enumerate(outer_fold.split(X, y, groups_all)):
         X_train_val, X_test = X.iloc[train_val_index, :], X.iloc[test_index, :]
         y_train_val, y_test = y.iloc[train_val_index], y.iloc[test_index]
+        groups_train_val = None if groups_all is None else groups_all[train_val_index]
 
         for cv_inner, (train_index, val_index) in enumerate(
-            inner_fold.split(X_train_val, y_train_val)
+            inner_fold.split(X_train_val, y_train_val, groups_train_val)
         ):
             # print("Itreation ",cv_inner)
 
