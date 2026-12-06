@@ -61,7 +61,9 @@ class ProbabilisticClassifierReport:
             pos_event = sum(subset[self.y.name] == self.pos_label)
             return len(subset), pos_event
 
-        tmp = list(map(gain_stp1, np.array_split(df, group_no)))
+        # split row positions, not the frame: np.array_split on a DataFrame fails on pandas 3
+        groups = [df.iloc[rows] for rows in np.array_split(np.arange(len(df)), group_no)]
+        tmp = list(map(gain_stp1, groups))
         out = pd.DataFrame(tmp, columns=["case", "event"])
         out["event%"] = out["event"] / out["event"].sum() * 100
         out["cum_case"] = out["case"].cumsum()
