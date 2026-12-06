@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://python.org"><img alt="Python" src="https://img.shields.io/badge/Python-3.9+-3776ab?style=for-the-badge&logo=python&logoColor=white"/></a>
-  <a href="https://www.gnu.org/licenses/gpl-3.0"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge"/></a>
+  <a href="https://opensource.org/licenses/MIT"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge"/></a>
   <a href="https://pandas.pydata.org/"><img alt="Pandas" src="https://img.shields.io/badge/pandas-%23150458.svg?style=for-the-badge&logo=pandas&logoColor=white"/></a>
   <a href="https://scikit-learn.org/"><img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-%23F7931E.svg?style=for-the-badge&logo=scikit-learn&logoColor=white"/></a>
   <a href="https://pdoc.dev/"><img alt="Docs" src="https://img.shields.io/badge/docs-pdoc-4B8BBE?style=for-the-badge&logo=readthedocs&logoColor=white"/></a>
@@ -371,4 +371,4 @@ On `main`, the `pages` CI job publishes `docs/api/` to GitLab Pages.
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

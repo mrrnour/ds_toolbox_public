@@ -7,7 +7,7 @@
 > **Looking for the top-level project README?** See [../README.md](../README.md) for install steps, extras matrix, quick sanity check, and CI/dev workflow. This page is the deep-dive: per-module samples, config, and RAG / web_reader walkthroughs.
 
 [![Python](https://img.shields.io/badge/Python-3.9+-3776ab?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](https://www.gnu.org/licenses/gpl-3.0)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Pandas](https://img.shields.io/badge/pandas-%23150458.svg?style=for-the-badge&logo=pandas&logoColor=white)](https://pandas.pydata.org/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-%23F7931E.svg?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
 [![Azure](<https://img.shields.io/badge/microsoft%20azure-0089D0?style=for-the-badge&logo=microsoft-azure&logoColor=white>)](https://azure.microsoft.com/)
@@ -350,4 +350,4 @@ The runtime (Databricks / AML / local / vm_docker) for Key Vault resolution is s
 
 ## 📝 License
 
-GNU GPL v3 — see [LICENSE](LICENSE).
+MIT — see [LICENSE](../LICENSE).

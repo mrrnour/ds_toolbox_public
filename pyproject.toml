@@ -8,14 +8,14 @@ version = "0.5.0"
 description = "Data-science utilities: I/O (Azure/MSSQL/Synapse/Delta/PI), ML training/scoring, NLP/LLM tagging, RAG pipelines, Spark ETL, SPC, plotting."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "GPL-3.0-or-later" }
+license = { text = "MIT" }
 authors = [{ name = "Mohammadreza Nourzadeh" }]
 keywords = ["data-science", "machine-learning", "azure", "spark", "rag"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
-    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering",
