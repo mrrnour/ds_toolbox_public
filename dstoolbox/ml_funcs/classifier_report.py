@@ -145,7 +145,7 @@ class ProbabilisticClassifierReport:
         plt.clf()
         model_precision, model_recall, thresholds = precision_recall_curve(
             y_true=self.y,
-            probas_pred=self.prob,
+            y_score=self.prob,  # probas_pred was removed in scikit-learn 1.9
             pos_label=self.pos_label,
             **kwargs,
         )
